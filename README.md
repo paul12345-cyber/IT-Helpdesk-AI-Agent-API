@@ -2,22 +2,6 @@
 
 An enterprise IT help desk AI agent integrating **Microsoft Foundry, Foundry IQ (RAG), Work IQ MCP and Azure SQL Database** through a Flask REST API. The agent retrieves IT support knowledge and Microsoft 365 information to recommend troubleshooting procedures, priorities and escalation requirements, with human-in-the-loop approval for MCP tool calls when required.
 
-## Architecture
-
-```mermaid
-flowchart TD
-    C[Client / curl] <-->|JSON requests and responses| API[Flask REST API]
-    API <-->|Microsoft Entra ID authentication| A[Microsoft Foundry Agent / GPT-4.1-mini]
-    A <-->|Knowledge retrieval| K[Foundry IQ Knowledge Base]
-    K <-->|Search| S[Azure AI Search Index]
-    DB[(Azure SQL Database)] -->|Indexer and vectorisation| S
-    A <-->|MCP tool calls| M[Work IQ MCP]
-    M <-->|Delegated OAuth access| MS[Microsoft 365: Outlook, Teams, OneDrive, SharePoint]
-    A -->|Approval request when required| API
-    API -->|HTTP 202 and approval IDs| C
-    C -->|POST /api/approve: approve or reject| API
-```
-
 ## Key features
 
 - Retrieval-augmented generation (RAG) using Foundry IQ and Azure AI Search.
@@ -90,8 +74,8 @@ Copy-Item .env.example .env
 Set the following variables in `.env`:
 
 ```env
-AZURE_AI_PROJECT_ENDPOINT=your_foundry_project_endpoint
-AZURE_AI_AGENT_NAME=your_agent_name
+endpoint=your_foundry_project_endpoint
+agent_name=your_agent_name
 ```
 
 Authenticate and start the API:
