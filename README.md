@@ -6,7 +6,7 @@ An enterprise IT help desk AI agent integrating **Microsoft Foundry, Foundry IQ 
 
 - Retrieval-augmented generation (RAG) using Foundry IQ and Azure AI Search.
 - SQL-backed IT support knowledge base with 15 troubleshooting articles.
-- Microsoft 365 information retrieval through Work IQ MCP.
+- Microsoft 365 information retrieval across Teams, SharePoint, OneDrive and Outlook through Work IQ MCP.
 - Combined RAG and MCP retrieval for contextual IT support recommendations.
 - Human-in-the-loop (HITL) approval for MCP invocations.
 - Microsoft Entra ID authentication and delegated OAuth access.
