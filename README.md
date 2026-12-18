@@ -28,7 +28,7 @@ An enterprise IT help desk AI agent integrating **Microsoft Foundry, Foundry IQ 
    az ad sp create --id fdcc1f02-fc51-4226-8753-f668596af7f7
    ```
 
-6. Under the app registration's **API permissions**, add the Work IQ delegated permission `WorkIQAgent.Ask` and grant administrator consent.
+6. Configure work IQ API permissions. Under the app registration's **API permissions**, add the Work IQ delegated permission `WorkIQAgent.Ask` and grant administrator consent.
 7. In Foundry, navigate to **Tools → Connect a tool → Catalog**, select Work IQ MCP (Remote MCP) and create a connection using the application client ID, client secret and tenant-specific OAuth URLs.
 8. Copy the Foundry-generated redirect URI and register it under **App registrations → Authentication → Add redirect URI → Web**.
 9. Attach the Work IQ MCP connection to the agent and save it.
