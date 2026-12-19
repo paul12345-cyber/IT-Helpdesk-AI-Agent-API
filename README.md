@@ -50,6 +50,36 @@ See the [Microsoft Work IQ MCP Foundry quickstart](https://learn.microsoft.com/e
 
 ![Azure AI Search index and VPN retrieval test](images/Built_index_from_SQL_DB.png)
 
+### OAuth 2.0 consent for Microsoft 365 access
+
+The agent supports delegated OAuth 2.0 authorisation through Microsoft Entra ID to access Microsoft 365 services on behalf of the authenticated user.
+
+When a user accesses the Work IQ MCP connection for the first time, the agent may return an OAuth consent request.
+
+#### Example response
+
+```json
+{
+    "status": "authentication_required",
+    "message": "Open the consent link, sign in and resubmit your question.",
+    "consent_link": "https://<oauth-consent-url>",
+    "conversation_id": "conv_xxxxx",
+    "response_id": "resp_xxxxx"
+}
+```
+
+#### Completing OAuth consent
+
+1. Copy the `consent_link` from the API response.
+2. Open the link in a web browser.
+3. Sign in using the appropriate Microsoft 365 account.
+4. Review and accept the requested permissions.
+5. Resubmit the original request to the `/api/chat` endpoint.
+
+Subsequent requests generally reuse the established OAuth connection unless reauthorisation is required.
+
+OAuth consent establishes delegated access to Microsoft 365 resources, while human-in-the-loop (HITL) approval controls individual MCP tool invocations when required.
+
 ### 3. REST API and human-in-the-loop approval
 
 The Flask API uses `DefaultAzureCredential` and `AIProjectClient` to communicate with the Foundry agent. When an MCP approval request is returned, the API exposes the conversation ID and approval request details to the client. The client submits the user's decision to resume the conversation.
