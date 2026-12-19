@@ -8,8 +8,9 @@ An enterprise IT help desk AI agent integrating **Microsoft Foundry, Foundry IQ 
 - SQL-backed IT support knowledge base with 15 troubleshooting articles.
 - Microsoft 365 information retrieval across Teams, SharePoint, OneDrive and Outlook through Work IQ MCP.
 - Combined RAG and MCP retrieval for contextual IT support recommendations.
-- Human-in-the-loop (HITL) approval for MCP invocations.
-- Microsoft Entra ID authentication and delegated OAuth access.
+- Microsoft Entra ID authentication and delegated OAuth 2.0 access.
+- Interactive OAuth 2.0 consent handling for Microsoft 365 access.
+- Human-in-the-loop (HITL) approval for MCP tool invocations.
 - Flask REST API with input validation, error handling and automated tests.
 
 ## Implementation

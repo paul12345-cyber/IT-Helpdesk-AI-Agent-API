@@ -1,9 +1,7 @@
 from flask import Flask, request, jsonify
-
 from services.agent_service import ask_agent, approve_mcp
 
 app = Flask(__name__)
-
 
 # Agent Chat Endpoint
 @app.route("/api/chat", methods=["POST"])
