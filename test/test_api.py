@@ -5,7 +5,7 @@ from app import app
 def test_rag_response():
     with app.test_client() as client:
         with patch("app.ask_agent") as mock_agent:
-            mock_agent.return_value = {uv pip install pytest
+            mock_agent.return_value = {
                 "status": "completed",
                 "conversation_id": "conv_test",
                 "response_id": "resp_test",

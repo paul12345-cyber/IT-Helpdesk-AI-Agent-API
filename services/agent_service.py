@@ -1,11 +1,12 @@
+
 from azure.identity import DefaultAzureCredential
 from azure.ai.projects import AIProjectClient
 
 from config import endpoint, agent_name
 
 
-# Submit a question to the agent
-def ask_agent(user_message):
+# Create a new Foundry conversation
+def create_conversation():
 
     with (
         DefaultAzureCredential() as credential,
@@ -22,8 +23,27 @@ def ask_agent(user_message):
 
         conversation = openai_client.conversations.create()
 
+        return conversation.id
+
+
+# Submit a question to the agent
+def ask_agent(user_message, conversation_id):
+
+    with (
+        DefaultAzureCredential() as credential,
+        AIProjectClient(
+            endpoint=endpoint,
+            credential=credential,
+            allow_preview=True,
+        ) as project_client,
+    ):
+
+        openai_client = project_client.get_openai_client(
+            agent_name=agent_name
+        )
+
         response = openai_client.responses.create(
-            conversation=conversation.id,
+            conversation=conversation_id,
             input=[
                 {
                     "role": "user",
@@ -32,7 +52,7 @@ def ask_agent(user_message):
             ],
         )
 
-        return process_response(response, conversation.id)
+        return process_response(response, conversation_id)
 
 
 # Approve or reject an MCP tool invocation
