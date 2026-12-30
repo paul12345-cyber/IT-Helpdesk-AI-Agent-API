@@ -1,140 +1,233 @@
 from unittest.mock import patch
+
+import pytest
+
 from app import app
+from config import (
+    entra_tenant_id,
+    entra_client_id,
+    analyst_role
+)
 
 
-def test_rag_response():
+CONVERSATION_ID = "conv_test"
+APPROVAL_ID = "mcpr_test"
+USER_ID = "11111111-1111-4111-8111-111111111111"
+
+HEADERS = {
+    "Authorization": "Bearer simulated-access-token"
+}
+
+
+@pytest.fixture
+def client():
+    app.config["TESTING"] = True
+
     with app.test_client() as client:
-        with patch("app.ask_agent") as mock_agent:
-            mock_agent.return_value = {
-                "status": "completed",
-                "conversation_id": "conv_test",
-                "response_id": "resp_test",
-                "response": "Restart the VPN client."
-            }
-
-            response = client.post(
-                "/api/chat",
-                json={"message": "How do I fix VPN issues?"}
-            )
-
-            assert response.status_code == 200
-            assert response.json["status"] == "completed"
+        yield client
 
 
-def test_mcp_approval_required():
-    with app.test_client() as client:
-        with patch("app.ask_agent") as mock_agent:
-            mock_agent.return_value = {
-                "status": "approval_required",
-                "conversation_id": "conv_test",
-                "response_id": "resp_test",
-                "approval_requests": [
-                    {"id": "mcpr_test"}
-                ]
-            }
+@pytest.fixture(autouse=True)
+def mock_services():
 
-            response = client.post(
-                "/api/chat",
-                json={"message": "Search my OneDrive."}
-            )
+    claims = {
+        "oid": USER_ID,
+        "tid": entra_tenant_id,
+        "azp": entra_client_id,
+        "scp": "access_as_user",
+        "roles": [analyst_role],
+        "ver": "2.0"
+    }
 
-            assert response.status_code == 202
-            assert response.json["status"] == "approval_required"
-
-
-def test_mcp_approval():
-    with app.test_client() as client:
-        with patch("app.approve_mcp") as mock_approve:
-            mock_approve.return_value = {
-                "status": "completed",
-                "response": "Document retrieved."
-            }
-
-            response = client.post(
-                "/api/approve",
-                json={
-                    "conversation_id": "conv_test",
-                    "approval_request_id": "mcpr_test",
-                    "approve": True
-                }
-            )
-
-            assert response.status_code == 200
-
-            mock_approve.assert_called_once_with(
-                "conv_test", "mcpr_test", True
-            )
+    with (
+        patch(
+            "services.auth_service.validate_token",
+            return_value=claims
+        ),
+        patch(
+            "app.create_conversation",
+            return_value=CONVERSATION_ID
+        ),
+        patch("app.register_conversation"),
+        patch(
+            "app.verify_conversation_owner",
+            return_value=True
+        ),
+        patch("app.register_approval"),
+        patch(
+            "app.claim_approval",
+            return_value=True
+        ),
+        patch(
+            "app.complete_approval",
+            return_value=True
+        )
+    ):
+        yield
 
 
-def test_mcp_rejection():
-    with app.test_client() as client:
-        with patch("app.approve_mcp") as mock_approve:
-            mock_approve.return_value = {
-                "status": "completed",
-                "response": "Tool invocation rejected."
-            }
+def test_rag_response(client):
 
-            response = client.post(
-                "/api/approve",
-                json={
-                    "conversation_id": "conv_test",
-                    "approval_request_id": "mcpr_test",
-                    "approve": False
-                }
-            )
+    with patch("app.ask_agent") as mock_agent:
 
-            assert response.status_code == 200
+        mock_agent.return_value = {
+            "status": "completed",
+            "conversation_id": CONVERSATION_ID,
+            "response_id": "resp_test",
+            "response": "Restart the VPN client."
+        }
 
-            mock_approve.assert_called_once_with(
-                "conv_test", "mcpr_test", False
-            )
-
-
-def test_empty_message():
-    with app.test_client() as client:
         response = client.post(
             "/api/chat",
-            json={"message": ""}
+            headers=HEADERS,
+            json={"message": "How do I fix VPN issues?"}
         )
 
-        assert response.status_code == 400
+        assert response.status_code == 200
+        assert response.json["status"] == "completed"
 
-
-def test_invalid_approval():
-    with app.test_client() as client:
-        response = client.post(
-            "/api/approve",
-            json={
-                "conversation_id": "conv_test",
-                "approval_request_id": "mcpr_test",
-                "approve": "yes"
-            }
+        mock_agent.assert_called_once_with(
+            "How do I fix VPN issues?",
+            CONVERSATION_ID
         )
 
-        assert response.status_code == 400
+
+def test_mcp_approval_required(client):
+
+    with patch("app.ask_agent") as mock_agent:
+
+        mock_agent.return_value = {
+            "status": "approval_required",
+            "conversation_id": CONVERSATION_ID,
+            "response_id": "resp_test",
+            "approval_requests": [
+                {"id": APPROVAL_ID}
+            ]
+        }
+
+        response = client.post(
+            "/api/chat",
+            headers=HEADERS,
+            json={"message": "Search my OneDrive."}
+        )
+
+        assert response.status_code == 202
+        assert response.json["status"] == "approval_required"
 
 
-def test_missing_approval_id():
-    with app.test_client() as client:
+def test_mcp_approval(client):
+
+    with patch("app.approve_mcp") as mock_approve:
+
+        mock_approve.return_value = {
+            "status": "completed",
+            "conversation_id": CONVERSATION_ID,
+            "response": "Document retrieved."
+        }
+
         response = client.post(
             "/api/approve",
+            headers=HEADERS,
             json={
-                "conversation_id": "conv_test",
+                "conversation_id": CONVERSATION_ID,
+                "approval_request_id": APPROVAL_ID,
                 "approve": True
             }
         )
 
-        assert response.status_code == 400
+        assert response.status_code == 200
+
+        mock_approve.assert_called_once_with(
+            CONVERSATION_ID,
+            APPROVAL_ID,
+            True
+        )
 
 
-def test_agent_failure():
-    with app.test_client() as client:
-        with patch("app.ask_agent") as mock_agent:
-            mock_agent.side_effect = Exception("Agent error")
+def test_mcp_rejection(client):
 
-            response = client.post(
-                "/api/chat",
-                json={"message": "Test question"}
-            )
+    with patch("app.approve_mcp") as mock_approve:
 
-            assert response.status_code == 500
+        mock_approve.return_value = {
+            "status": "completed",
+            "conversation_id": CONVERSATION_ID,
+            "response": "Tool invocation rejected."
+        }
+
+        response = client.post(
+            "/api/approve",
+            headers=HEADERS,
+            json={
+                "conversation_id": CONVERSATION_ID,
+                "approval_request_id": APPROVAL_ID,
+                "approve": False
+            }
+        )
+
+        assert response.status_code == 200
+
+        mock_approve.assert_called_once_with(
+            CONVERSATION_ID,
+            APPROVAL_ID,
+            False
+        )
+
+
+def test_empty_message(client):
+
+    response = client.post(
+        "/api/chat",
+        headers=HEADERS,
+        json={"message": ""}
+    )
+
+    assert response.status_code == 400
+
+
+def test_invalid_approval(client):
+
+    response = client.post(
+        "/api/approve",
+        headers=HEADERS,
+        json={
+            "conversation_id": CONVERSATION_ID,
+            "approval_request_id": APPROVAL_ID,
+            "approve": "yes"
+        }
+    )
+
+    assert response.status_code == 400
+
+
+def test_missing_approval_id(client):
+
+    response = client.post(
+        "/api/approve",
+        headers=HEADERS,
+        json={
+            "conversation_id": CONVERSATION_ID,
+            "approve": True
+        }
+    )
+
+    assert response.status_code == 400
+
+
+def test_agent_failure(client):
+
+    with patch("app.ask_agent") as mock_agent:
+
+        mock_agent.side_effect = Exception("Agent error")
+
+        response = client.post(
+            "/api/chat",
+            headers=HEADERS,
+            json={"message": "Test question"}
+        )
+
+        assert response.status_code == 500
+
+        mock_agent.assert_called_once_with(
+            "Test question",
+            CONVERSATION_ID
+        )
